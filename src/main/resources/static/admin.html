@@ -1,0 +1,443 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container">
+
+    <h1>Admin Dashboard</h1>
+    <p>Welcome, Admin!</p>
+
+    <!-- ADMIN PROFILE SECTION -->
+    <h2>My Admin Profile</h2>
+
+    <form id="adminProfileForm">
+
+        <label>Name</label>
+        <input type="text" id="profileName" required>
+
+        <label>Email</label>
+        <input type="email" id="profileEmail">
+
+        <label>Phone Number</label>
+        <input type="tel" id="profilePhone">
+
+        <button type="submit">Update Profile</button>
+
+    </form>
+
+    <p id="profileMessage"></p>
+
+    <hr>
+
+    <!-- EMPLOYEE MANAGEMENT SECTION -->
+    <h2>Employee Management</h2>
+
+    <h3 id="formTitle">Add Employee</h3>
+
+    <form id="employeeForm">
+
+        <label>Employee ID</label>
+        <input type="number" id="id" required>
+
+        <label>Name</label>
+        <input type="text" id="name" required>
+
+        <label>Department</label>
+        <input type="text" id="department" required>
+
+        <label>Salary</label>
+        <input type="number" id="salary" min="0" required>
+
+        <label>Email</label>
+        <input type="email" id="email" required>
+
+        <label>Phone Number</label>
+        <input type="tel" id="phoneNumber" required>
+
+        <button type="submit" id="saveButton">Add Employee</button>
+        <button type="button" id="clearButton">Clear</button>
+
+    </form>
+
+    <p id="message"></p>
+
+    <h2>All Employees</h2>
+
+    <table border="1" cellpadding="8">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Department</th>
+                <th>Salary</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+
+        <tbody id="employeeTable"></tbody>
+    </table>
+
+    <br>
+
+    <form action="/logout" method="post">
+        <button type="submit">Logout</button>
+    </form>
+
+</div>
+
+<script>
+
+const API = "/employees";
+const ADMIN_PROFILE_API = "/api/admin-profile";
+
+let editingEmployeeId = null;
+
+
+// =================================
+// ADMIN PROFILE FUNCTIONS
+// =================================
+
+// Load Admin profile
+async function loadAdminProfile() {
+
+    const message = document.getElementById("profileMessage");
+
+    try {
+
+        const response = await fetch(ADMIN_PROFILE_API);
+
+        if (!response.ok) {
+            throw new Error("Unable to load Admin profile");
+        }
+
+        const admin = await response.json();
+
+        document.getElementById("profileName").value =
+            admin.name || "";
+
+        document.getElementById("profileEmail").value =
+            admin.email || "";
+
+        document.getElementById("profilePhone").value =
+            admin.phoneNumber || "";
+
+    } catch (error) {
+
+        message.textContent = error.message;
+        message.style.color = "red";
+
+    }
+}
+
+
+// Update Admin profile
+document.getElementById("adminProfileForm")
+    .addEventListener("submit", async function(event) {
+
+        event.preventDefault();
+
+        const admin = {
+
+            name: document.getElementById("profileName").value,
+            email: document.getElementById("profileEmail").value,
+            phoneNumber: document.getElementById("profilePhone").value
+
+        };
+
+        const message = document.getElementById("profileMessage");
+
+        try {
+
+            const response = await fetch(ADMIN_PROFILE_API, {
+
+                method: "PUT",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify(admin)
+
+            });
+
+            if (!response.ok) {
+                throw new Error("Unable to update Admin profile");
+            }
+
+            const updatedAdmin = await response.json();
+
+            document.getElementById("profileName").value =
+                updatedAdmin.name;
+
+            document.getElementById("profileEmail").value =
+                updatedAdmin.email || "";
+
+            document.getElementById("profilePhone").value =
+                updatedAdmin.phoneNumber || "";
+
+            message.textContent = "Admin profile updated successfully!";
+            message.style.color = "green";
+
+        } catch (error) {
+
+            message.textContent = error.message;
+            message.style.color = "red";
+
+        }
+
+    });
+
+
+// =================================
+// EMPLOYEE MANAGEMENT FUNCTIONS
+// =================================
+
+// Display messages
+function showMessage(message) {
+    document.getElementById("message").textContent = message;
+}
+
+
+// Load all employees
+async function loadEmployees() {
+
+    try {
+
+        const response = await fetch(API);
+
+        if (!response.ok) {
+            throw new Error("Unable to load employees");
+        }
+
+        const employees = await response.json();
+
+        const table = document.getElementById("employeeTable");
+        table.innerHTML = "";
+
+        employees.forEach(employee => {
+
+            const row = document.createElement("tr");
+
+            [
+                employee.id,
+                employee.name,
+                employee.department,
+                employee.salary,
+                employee.email || "",
+                employee.phoneNumber || ""
+            ].forEach(value => {
+
+                const cell = document.createElement("td");
+                cell.textContent = value;
+                row.appendChild(cell);
+
+            });
+
+            const actions = document.createElement("td");
+
+            // Edit button
+            const editButton = document.createElement("button");
+
+            editButton.textContent = "Edit";
+            editButton.type = "button";
+
+            editButton.addEventListener("click", () => {
+                editEmployee(employee);
+            });
+
+
+            // Delete button
+            const deleteButton = document.createElement("button");
+
+            deleteButton.textContent = "Delete";
+            deleteButton.type = "button";
+
+            deleteButton.addEventListener("click", () => {
+                deleteEmployee(employee.id);
+            });
+
+            actions.appendChild(editButton);
+            actions.appendChild(deleteButton);
+
+            row.appendChild(actions);
+            table.appendChild(row);
+
+        });
+
+    } catch (error) {
+
+        showMessage(error.message);
+
+    }
+}
+
+
+// Add or update employee
+document.getElementById("employeeForm")
+    .addEventListener("submit", async function(event) {
+
+        event.preventDefault();
+
+        const employee = {
+
+            id: Number(document.getElementById("id").value),
+            name: document.getElementById("name").value,
+            department: document.getElementById("department").value,
+            salary: Number(document.getElementById("salary").value),
+            email: document.getElementById("email").value,
+            phoneNumber: document.getElementById("phoneNumber").value
+
+        };
+
+        const editing = editingEmployeeId !== null;
+
+        const url = editing
+            ? `${API}/${editingEmployeeId}`
+            : API;
+
+        const method = editing ? "PUT" : "POST";
+
+        try {
+
+            const response = await fetch(url, {
+
+                method: method,
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify(employee)
+
+            });
+
+            if (!response.ok) {
+                throw new Error("Unable to save employee");
+            }
+
+            showMessage(
+                editing
+                    ? "Employee updated successfully!"
+                    : "Employee added successfully!"
+            );
+
+            resetForm();
+            await loadEmployees();
+
+        } catch (error) {
+
+            showMessage(error.message);
+
+        }
+
+    });
+
+
+// Edit employee
+function editEmployee(employee) {
+
+    editingEmployeeId = employee.id;
+
+    document.getElementById("id").value = employee.id;
+    document.getElementById("id").readOnly = true;
+
+    document.getElementById("name").value = employee.name;
+    document.getElementById("department").value = employee.department;
+    document.getElementById("salary").value = employee.salary;
+    document.getElementById("email").value = employee.email || "";
+
+    document.getElementById("phoneNumber").value =
+        employee.phoneNumber || "";
+
+    document.getElementById("formTitle").textContent =
+        "Edit Employee";
+
+    document.getElementById("saveButton").textContent =
+        "Update Employee";
+
+    showMessage("Editing employee ID: " + employee.id);
+
+    document.getElementById("formTitle").scrollIntoView({
+        behavior: "smooth"
+    });
+
+}
+
+
+// Delete employee
+async function deleteEmployee(id) {
+
+    if (!confirm("Are you sure you want to delete this employee?")) {
+        return;
+    }
+
+    try {
+
+        const response = await fetch(`${API}/${id}`, {
+            method: "DELETE"
+        });
+
+        if (!response.ok) {
+            throw new Error("Unable to delete employee");
+        }
+
+        showMessage("Employee deleted successfully!");
+
+        if (editingEmployeeId === id) {
+            resetForm();
+        }
+
+        await loadEmployees();
+
+    } catch (error) {
+
+        showMessage(error.message);
+
+    }
+
+}
+
+
+// Clear employee form
+function resetForm() {
+
+    document.getElementById("employeeForm").reset();
+
+    editingEmployeeId = null;
+
+    document.getElementById("id").readOnly = false;
+
+    document.getElementById("formTitle").textContent =
+        "Add Employee";
+
+    document.getElementById("saveButton").textContent =
+        "Add Employee";
+
+}
+
+
+// Clear button
+document.getElementById("clearButton")
+    .addEventListener("click", resetForm);
+
+
+// =================================
+// LOAD DATA WHEN PAGE OPENS
+// =================================
+
+loadAdminProfile();
+loadEmployees();
+
+</script>
+
+</body>
+</html>

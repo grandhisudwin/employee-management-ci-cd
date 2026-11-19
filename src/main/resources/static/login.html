@@ -1,0 +1,248 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Employee Management - Login</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f3f8;
+            margin: 0;
+            padding: 40px 15px;
+        }
+
+        .container {
+            background: white;
+            width: 350px;
+            max-width: 100%;
+            margin: auto;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px #ccc;
+        }
+
+        h2 {
+            text-align: center;
+            color: #243b5a;
+        }
+
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+        }
+
+        .tabs button {
+            width: 50%;
+            padding: 12px;
+            border: none;
+            cursor: pointer;
+            background: #ddd;
+        }
+
+        .tabs button.active {
+            background: #2864e8;
+            color: white;
+        }
+
+        input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 11px;
+            margin: 7px 0 15px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        label {
+            font-size: 14px;
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 12px;
+            background: #2864e8;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .submit-btn:hover {
+            background: #174bbd;
+        }
+
+        .message {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 14px;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h2>Employee Management System</h2>
+
+    <div class="tabs">
+        <button id="loginTab" class="active"
+                onclick="showLogin()">Login</button>
+
+        <button id="registerTab"
+                onclick="showRegister()">Register</button>
+    </div>
+
+    <!-- LOGIN FORM -->
+    <form id="loginForm" action="/login" method="post">
+
+        <h3>Login to Your Account</h3>
+
+        <label>Username</label>
+        <input type="text" name="username"
+               placeholder="Enter username" required>
+
+        <label>Password</label>
+        <input type="password" name="password"
+               placeholder="Enter password" required>
+
+        <button type="submit" class="submit-btn">
+            Login
+        </button>
+
+        <p class="message" id="loginMessage"></p>
+
+    </form>
+
+    <!-- REGISTRATION FORM -->
+    <form id="registerForm" class="hidden">
+
+        <h3>Create User Account</h3>
+
+        <label>Username</label>
+        <input type="text" id="regUsername"
+               placeholder="Create username" required>
+
+        <label>Password</label>
+        <input type="password" id="regPassword"
+               placeholder="Create password" required>
+
+        <label>Full Name</label>
+        <input type="text" id="regName"
+               placeholder="Enter full name" required>
+
+        <label>Email</label>
+        <input type="email" id="regEmail"
+               placeholder="Enter email">
+
+        <label>Phone Number</label>
+        <input type="text" id="regPhone"
+               placeholder="Enter phone number">
+
+        <button type="submit" class="submit-btn">
+            Register
+        </button>
+
+        <p class="message" id="registerMessage"></p>
+
+    </form>
+
+</div>
+
+<script>
+
+    function showLogin() {
+
+        document.getElementById("loginForm")
+            .classList.remove("hidden");
+
+        document.getElementById("registerForm")
+            .classList.add("hidden");
+
+        document.getElementById("loginTab")
+            .classList.add("active");
+
+        document.getElementById("registerTab")
+            .classList.remove("active");
+    }
+
+    function showRegister() {
+
+        document.getElementById("registerForm")
+            .classList.remove("hidden");
+
+        document.getElementById("loginForm")
+            .classList.add("hidden");
+
+        document.getElementById("registerTab")
+            .classList.add("active");
+
+        document.getElementById("loginTab")
+            .classList.remove("active");
+    }
+
+    // User registration
+    document.getElementById("registerForm")
+        .addEventListener("submit", async function(event) {
+
+        event.preventDefault();
+
+        const user = {
+            username: document.getElementById("regUsername").value,
+            password: document.getElementById("regPassword").value,
+            name: document.getElementById("regName").value,
+            email: document.getElementById("regEmail").value,
+            phoneNumber: document.getElementById("regPhone").value
+        };
+
+        const message = document.getElementById("registerMessage");
+
+        try {
+
+            const response = await fetch("/register", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(user)
+            });
+
+            const result = await response.text();
+
+            if (response.ok) {
+
+                message.style.color = "green";
+                message.textContent = result;
+
+                document.getElementById("loginForm")
+                    .querySelector('[name="username"]').value =
+                    user.username;
+
+                document.getElementById("registerForm").reset();
+
+                setTimeout(showLogin, 1500);
+
+            } else {
+
+                message.style.color = "red";
+                message.textContent = result;
+            }
+
+        } catch (error) {
+
+            message.style.color = "red";
+            message.textContent = "Registration failed. Try again.";
+
+        }
+
+    });
+
+</script>
+
+</body>
+</html>
