@@ -2,9 +2,10 @@ pipeline {
     agent any
 
     environment {
-        JAVA_HOME = 'C:\\Java\\jdk-25.0.4.1'
-        PATH = "C:\\Java\\jdk-25.0.4.1\\bin;C:\\apache-maven-3.9.16\\bin;${env.PATH}"
-    }
+    JAVA_HOME = 'C:\\Java\\jdk-25.0.4.1'
+
+    PATH = "C:\\Java\\jdk-25.0.4.1\\bin;C:\\apache-maven-3.9.16\\bin;C:\\Users\\grand\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin;${env.PATH}"
+}
 
     stages {
         stage('Checkout') {
