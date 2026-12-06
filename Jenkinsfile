@@ -5,6 +5,8 @@ pipeline {
     JAVA_HOME = 'C:\\Java\\jdk-25.0.4.1'
 
     PATH = "C:\\Java\\jdk-25.0.4.1\\bin;C:\\apache-maven-3.9.16\\bin;C:\\Users\\grand\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin;${env.PATH}"
+
+    KUBECONFIG = 'C:\\Users\\grand\\.kube\\config'
 }
 
     stages {
@@ -15,14 +17,15 @@ pipeline {
         }
 
         stage('Verify Tools') {
-            steps {
-                bat 'java -version'
-                bat 'mvn -version'
-                bat 'docker --version'
-                bat 'kubectl version'
-                bat 'kubectl --context docker-desktop get nodes'
-            }
-        }
+    steps {
+        bat 'java -version'
+        bat 'mvn -version'
+        bat 'docker --version'
+        bat 'docker info'
+        bat 'kubectl --context docker-desktop version'
+        bat 'kubectl --context docker-desktop get nodes'
+    }
+}
 
         stage('Build') {
             steps {
