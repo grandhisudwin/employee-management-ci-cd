@@ -47,6 +47,26 @@ services:
     networks:
       - employee-network
 
+  phpmyadmin:
+    image: phpmyadmin:5.2
+    container_name: employee-phpmyadmin
+    restart: unless-stopped
+
+    ports:
+      - "127.0.0.1:8082:80"
+
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+      PMA_ARBITRARY: 0
+
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+    networks:
+      - employee-network
+
 volumes:
   mysql-data:
     external: true

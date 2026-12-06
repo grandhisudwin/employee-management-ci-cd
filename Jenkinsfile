@@ -64,6 +64,7 @@ pipeline {
             steps {
                 bat 'docker build -t employee-management:latest .'
                 bat 'docker pull mysql:8.4'
+                bat 'docker pull phpmyadmin:5.2'
                 bat 'docker images'
             }
         }
@@ -98,6 +99,18 @@ pipeline {
             }
         }
 
+        stage('Deploy phpMyAdmin') {
+            steps {
+                bat 'kubectl --context docker-desktop apply -f k8s/phpmyadmin-deployment.yaml'
+
+                bat 'kubectl --context docker-desktop apply -f k8s/phpmyadmin-service.yaml'
+
+                bat 'kubectl --context docker-desktop rollout restart deployment/employee-phpmyadmin-deployment'
+
+                bat 'kubectl --context docker-desktop rollout status deployment/employee-phpmyadmin-deployment --timeout=180s'
+            }
+        }
+
         stage('Verify Deployment') {
             steps {
                 bat 'kubectl --context docker-desktop get deployments'
@@ -106,14 +119,18 @@ pipeline {
                 bat 'kubectl --context docker-desktop get pvc'
 
                 bat 'curl.exe --fail --silent --show-error --output NUL http://localhost:30081/login.html'
+
+                bat 'curl.exe --fail --silent --show-error --output NUL http://localhost:30082/'
             }
         }
     }
 
     post {
         success {
-            echo 'Spring Boot and MySQL successfully deployed to Kubernetes!'
-            echo 'Website: http://localhost:30081/login.html'
+            echo 'All three components successfully deployed to Kubernetes!'
+            echo 'Spring Boot: http://localhost:30081/login.html'
+            echo 'phpMyAdmin: http://localhost:30082/'
+            echo 'MySQL database is running with persistent storage.'
         }
 
         failure {
