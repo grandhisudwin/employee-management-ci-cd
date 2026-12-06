@@ -1,4 +1,3 @@
-
 pipeline {
     agent any
 
@@ -18,6 +17,9 @@ pipeline {
             steps {
                 bat 'java -version'
                 bat 'mvn -version'
+                bat 'docker --version'
+                bat 'kubectl version'
+                bat 'kubectl --context docker-desktop get nodes'
             }
         }
 
@@ -28,15 +30,15 @@ pipeline {
         }
 
         stage('Test') {
-    steps {
-        bat 'mvn test'
-    }
-    post {
-        always {
-            junit 'target/surefire-reports/*.xml'
+            steps {
+                bat 'mvn test'
+            }
+            post {
+                always {
+                    junit 'target/surefire-reports/*.xml'
+                }
+            }
         }
-    }
-}
 
         stage('Package') {
             steps {
@@ -51,6 +53,41 @@ pipeline {
                     fingerprint: true
                 )
             }
+        }
+
+        stage('Docker Build') {
+            steps {
+                bat 'docker build -t employee-management:latest .'
+            }
+        }
+
+        stage('Kubernetes Deploy') {
+            steps {
+                bat 'kubectl --context docker-desktop apply -f k8s/pvc.yaml'
+                bat 'kubectl --context docker-desktop apply -f k8s/deployment.yaml'
+                bat 'kubectl --context docker-desktop apply -f k8s/service.yaml'
+                bat 'kubectl --context docker-desktop rollout restart deployment/employee-deployment'
+            }
+        }
+
+        stage('Verify Deployment') {
+            steps {
+                bat 'kubectl --context docker-desktop rollout status deployment/employee-deployment --timeout=180s'
+                bat 'kubectl --context docker-desktop get deployments'
+                bat 'kubectl --context docker-desktop get pods'
+                bat 'kubectl --context docker-desktop get services'
+                bat 'kubectl --context docker-desktop get pvc'
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Application successfully deployed to Kubernetes!'
+        }
+
+        failure {
+            echo 'Pipeline failed. Check console output.'
         }
     }
 }
