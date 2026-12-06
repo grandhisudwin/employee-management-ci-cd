@@ -1,0 +1,58 @@
+services:
+
+  mysql:
+    image: mysql:8.4
+    container_name: employee-mysql
+    restart: unless-stopped
+
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: employee_db
+      MYSQL_USER: employee_user
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+
+    ports:
+      - "127.0.0.1:3307:3306"
+
+    volumes:
+      - mysql-data:/var/lib/mysql
+
+    networks:
+      - employee-network
+
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  application:
+    build: .
+    image: employee-management:latest
+    container_name: employee-container
+    restart: unless-stopped
+
+    ports:
+      - "8081:8081"
+
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/employee_db
+      DB_USERNAME: employee_user
+      DB_PASSWORD: ${DB_PASSWORD}
+
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+    networks:
+      - employee-network
+
+volumes:
+  mysql-data:
+    external: true
+    name: employee-mysql-data
+
+networks:
+  employee-network:
+    external: true
+    name: employee-network

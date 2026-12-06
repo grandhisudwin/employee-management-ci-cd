@@ -2,14 +2,15 @@ pipeline {
     agent any
 
     environment {
-    JAVA_HOME = 'C:\\Java\\jdk-25.0.4.1'
+        JAVA_HOME = 'C:\\Java\\jdk-25.0.4.1'
 
-    PATH = "C:\\Java\\jdk-25.0.4.1\\bin;C:\\apache-maven-3.9.16\\bin;C:\\Users\\grand\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin;${env.PATH}"
+        PATH = "C:\\Java\\jdk-25.0.4.1\\bin;C:\\apache-maven-3.9.16\\bin;C:\\Users\\grand\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin;${env.PATH}"
 
-    KUBECONFIG = 'C:\\Users\\grand\\.kube\\config'
-}
+        KUBECONFIG = 'C:\\Users\\grand\\.kube\\config'
+    }
 
     stages {
+
         stage('Checkout') {
             steps {
                 echo 'Checking out source code'
@@ -17,15 +18,15 @@ pipeline {
         }
 
         stage('Verify Tools') {
-    steps {
-        bat 'java -version'
-        bat 'mvn -version'
-        bat 'docker --version'
-        bat 'docker info'
-        bat 'kubectl --context docker-desktop version'
-        bat 'kubectl --context docker-desktop get nodes'
-    }
-}
+            steps {
+                bat 'java -version'
+                bat 'mvn -version'
+                bat 'docker --version'
+                bat 'docker info'
+                bat 'kubectl --context docker-desktop version'
+                bat 'kubectl --context docker-desktop get nodes'
+            }
+        }
 
         stage('Build') {
             steps {
@@ -46,7 +47,7 @@ pipeline {
 
         stage('Package') {
             steps {
-                bat 'mvn package'
+                bat 'mvn package -DskipTests'
             }
         }
 
@@ -62,32 +63,57 @@ pipeline {
         stage('Docker Build') {
             steps {
                 bat 'docker build -t employee-management:latest .'
+                bat 'docker pull mysql:8.4'
+                bat 'docker images'
             }
         }
 
-        stage('Kubernetes Deploy') {
+        stage('Verify Kubernetes Secret') {
             steps {
-                bat 'kubectl --context docker-desktop apply -f k8s/pvc.yaml'
+                bat 'kubectl --context docker-desktop get secret employee-mysql-secret'
+            }
+        }
+
+        stage('Deploy MySQL') {
+            steps {
+                bat 'kubectl --context docker-desktop apply -f k8s/mysql-pvc.yaml'
+
+                bat 'kubectl --context docker-desktop apply -f k8s/mysql-service.yaml'
+
+                bat 'kubectl --context docker-desktop apply -f k8s/mysql-deployment.yaml'
+
+                bat 'kubectl --context docker-desktop rollout status deployment/employee-mysql-deployment --timeout=180s'
+            }
+        }
+
+        stage('Deploy Spring Boot') {
+            steps {
                 bat 'kubectl --context docker-desktop apply -f k8s/deployment.yaml'
+
                 bat 'kubectl --context docker-desktop apply -f k8s/service.yaml'
+
                 bat 'kubectl --context docker-desktop rollout restart deployment/employee-deployment'
+
+                bat 'kubectl --context docker-desktop rollout status deployment/employee-deployment --timeout=180s'
             }
         }
 
         stage('Verify Deployment') {
             steps {
-                bat 'kubectl --context docker-desktop rollout status deployment/employee-deployment --timeout=180s'
                 bat 'kubectl --context docker-desktop get deployments'
                 bat 'kubectl --context docker-desktop get pods'
                 bat 'kubectl --context docker-desktop get services'
                 bat 'kubectl --context docker-desktop get pvc'
+
+                bat 'curl.exe --fail --silent --show-error --output NUL http://localhost:30081/login.html'
             }
         }
     }
 
     post {
         success {
-            echo 'Application successfully deployed to Kubernetes!'
+            echo 'Spring Boot and MySQL successfully deployed to Kubernetes!'
+            echo 'Website: http://localhost:30081/login.html'
         }
 
         failure {

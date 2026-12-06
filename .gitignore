@@ -5,3 +5,22 @@ target/
 .classpath
 .project
 .settings/
+# Database files
+data/
+*.mv.db
+*.trace.db
+
+# Sensitive configuration
+.env
+.env.*
+!.env.example
+
+# Build files
+target/
+
+# IDE files
+.vscode/
+.idea/
+
+# Logs
+*.log

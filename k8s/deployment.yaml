@@ -4,26 +4,45 @@ metadata:
   name: employee-deployment
 spec:
   replicas: 1
+
   strategy:
     type: Recreate
+
   selector:
     matchLabels:
       app: employee-management
+
   template:
     metadata:
       labels:
         app: employee-management
+
     spec:
       containers:
         - name: employee-container
           image: employee-management:latest
           imagePullPolicy: Never
+
           ports:
             - containerPort: 8081
-          volumeMounts:
-            - name: employee-db-storage
-              mountPath: /app/data
-      volumes:
-        - name: employee-db-storage
-          persistentVolumeClaim:
-            claimName: employee-db-pvc
+
+          env:
+            - name: DB_URL
+              value: jdbc:mysql://employee-mysql-service:3306/employee_db
+
+            - name: DB_USERNAME
+              value: employee_user
+
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: employee-mysql-secret
+                  key: MYSQL_PASSWORD
+
+          readinessProbe:
+            httpGet:
+              path: /login.html
+              port: 8081
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 5
