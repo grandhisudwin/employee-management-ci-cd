@@ -1,29 +1,13 @@
-apiVersion: apps/v1
-kind: Deployment
+apiVersion: v1
+kind: Service
 metadata:
-  name: employee-deployment
+  name: employee-service
 spec:
-  replicas: 1
-  strategy:
-    type: Recreate
+  type: NodePort
   selector:
-    matchLabels:
-      app: employee-management
-  template:
-    metadata:
-      labels:
-        app: employee-management
-    spec:
-      containers:
-        - name: employee-container
-          image: employee-management:latest
-          imagePullPolicy: Never
-          ports:
-            - containerPort: 8081
-          volumeMounts:
-            - name: employee-db-storage
-              mountPath: /app/data
-      volumes:
-        - name: employee-db-storage
-          persistentVolumeClaim:
-            claimName: employee-db-pvc
+    app: employee-management
+  ports:
+    - protocol: TCP
+      port: 8081
+      targetPort: 8081
+      nodePort: 30081
