@@ -46,24 +46,23 @@ public class SecurityConfig {
         http
             .authorizeHttpRequests(auth -> auth
 
-                // Public login and registration pages
-                .requestMatchers(
-                        "/login.html",
-                        "/register.html",
-                        "/register",
-                        "/style.css",
-                        "/script.js"
-                ).permitAll()
+               // Public login and registration pages
+.requestMatchers(
+        "/",
+        "/login.html",
+        "/register.html",
+        "/register",
+        "/style.css",
+        "/script.js"
+).permitAll()
 
-                // Admin access
-                .requestMatchers(
-                        "/",
-                        "/index.html",
-                        "/admin.html",
-                        "/api/admin-profile/**",
-                        "/employees/**"
-                ).hasRole("ADMIN")
-
+// Admin access
+.requestMatchers(
+        "/index.html",
+        "/admin.html",
+        "/api/admin-profile/**",
+        "/employees/**"
+).hasRole("ADMIN")
                 // User access
                 .requestMatchers(
                         "/user.html",
