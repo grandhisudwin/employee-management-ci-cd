@@ -1,4 +1,3 @@
-
 package com.example.employee.security;
 
 import org.springframework.context.annotation.Bean;
@@ -71,9 +70,6 @@ public class SecurityConfig {
                         "/api/my-profile/**"
                 ).hasRole("USER")
 
-                // H2 database console
-                .requestMatchers("/h2-console/**").permitAll()
-
                 .anyRequest().authenticated()
             )
 
@@ -92,11 +88,7 @@ public class SecurityConfig {
             )
 
             // Disable CSRF for this learning project
-            // Allow H2 console frames
-            .csrf(csrf -> csrf.disable())
-            .headers(headers ->
-                headers.frameOptions(frame -> frame.sameOrigin())
-            );
+            .csrf(csrf -> csrf.disable());
 
         return http.build();
     }
